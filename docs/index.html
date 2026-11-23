@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relative Coordinates for SLM Path Planning</title>
+<meta name="description" content="Do Relative Coordinates Help Small Language Models Plan Paths on Unseen Grids? A Comparison of Absolute, Robot-Relative and Goal-Relative Inputs.">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<div id="top" class="scrolly">
+  <div class="pin">
+    <div class="stage" id="demoStage">
+      <canvas aria-label="3D chessboard: a king piece, spike-trap obstacles, a goal ring and the language model block. Scroll to move from the title view to the full board, which replays model outputs."></canvas>
+      <ol class="pipe" aria-label="Pipeline"><li data-step="map">Map</li><li data-step="prompt">Prompt</li><li data-step="slm">Qwen2.5-3B</li><li data-step="output">Output</li><li data-step="exec">Execution</li></ol>
+      <div class="bubble" aria-live="polite"><div class="tokens"></div></div>
+      <div class="result" role="status"></div>
+    </div>
+    <div class="meta wrap">
+    <span>Qwen2.5-3B · QLoRA</span>
+    <span class="mid">University of Information Technology · VNU-HCM</span>
+    <button id="themeBtn" type="button">Dark mode</button>
+  </div>
+    <header class="herotext">
+      <div class="titleblock wrap">
+    <h1>Do Relative Coordinates Help Small Language Models Plan Paths on Unseen Grids?</h1>
+    <p class="subtitle">A Comparison of Absolute, Robot-Relative and Goal-Relative Inputs</p>
+  </div>
+      <div class="byline wrap">
+    <p class="authors">Le Nguyen Tri Nguyen<sup>1,2</sup>, Le Hoai Nam<sup>1,2</sup>, Tran Kim Hieu<sup>1,2</sup>, Nguyen Tan Hoang Phuoc<sup>1,2*</sup>, Binh Bui Thanh<sup>1,2</sup></p>
+    <p class="affil"><sup>1</sup>University of Information Technology, Ho Chi Minh City, Vietnam · <sup>2</sup>Vietnam National University, Ho Chi Minh City, Vietnam · <sup>*</sup>Corresponding author</p>
+    <nav class="links" aria-label="Paper links">
+      <a class="btn primary" href="static/paper.pdf">Paper (PDF)</a>
+      <a class="btn" href="https://github.com/Nelaia/relative-coords-ppnl">Code</a>
+      <a class="btn" href="https://github.com/MohamedAghzal/llms-as-path-planners">PPNL benchmark</a>
+      <a class="btn" href="#examples">Examples</a>
+    </nav>
+  </div>
+      <p class="scrollhint" aria-hidden="true">Scroll</p>
+    </header>
+    <aside class="demoui" aria-labelledby="exTitle">
+      <h2 id="exTitle">Examples</h2>
+      <p class="lead">Qwen2.5-3B outputs on 6×6 maps from the more-obstacles split. Each cell is one map, stage and input. Pick a cell to replay the model's actual answer on the board, and compare the five inputs below.</p>
+      <div class="seg" id="setSeg"></div>
+      <p class="note" id="setNote"></p>
+      <div class="matrix-wrap"><table class="matrix" id="matrix"></table></div>
+      <div class="mapinfo">
+        <h3 id="mapTitle"></h3>
+        <p>Shortest path (reference): <code id="refText"></code></p>
+      </div>
+      <div class="compare" id="compare" aria-label="The five inputs for this map and stage"></div>
+      <div class="row"><p class="verdict" id="verdict" role="status"></p><button class="btn primary" id="replay" type="button">Replay</button></div>
+      <p class="caveat">These maps are selected illustrations, not a random sample. On the whole more-obstacles split, fine-tuned R-nl reaches 71.4% against 60.0–68.6% for the other inputs, with one training run per input. Success means the path hits no obstacle, stays in the grid, ends at the goal and is no longer than the shortest path.</p>
+    </aside>
+  </div>
+  <span id="examples" class="anchor"></span>
+</div>
+
+<main class="wrap">
+  <section id="abstract" class="abstract">
+    <h2>Abstract</h2>
+    <div class="cols">
+    <p>Small language models (SLMs) are attractive robot planners because they are cheap, run on-device and protect privacy, but they often fail to generalize beyond environments seen in fine-tuning. In the Path Planning from Natural Language (PPNL) benchmark, the robot, goal and obstacles are given as absolute map coordinates (A). We propose four additional input-only representations: robot-relative and goal-relative coordinates, each written as signed numbers or in natural language. We evaluate base Qwen2.5-3B before fine-tuning (zero-shot and few-shot with constrained decoding), then fine-tune it with QLoRA on all five representations using 6×6 grids, and test in distribution and on three out-of-distribution splits (5×5, 7×7 and more obstacles).</p>
+    <p>Before fine-tuning, success rates stay very low (0.0–2.6% zero-shot; 0.8–3.6% few-shot, except robot-relative natural language at 16.1% ID / 17.0% OOD). QLoRA fine-tuning adds 71.2–85.1 OOD points over few-shot, and all four relative inputs beat A on mean OOD success rate (83.9–88.2% vs. 78.8%), with the largest gap on 7×7 grids, where A mainly fails on an index unseen in training. Robustness to more obstacles stays poor for every representation. With one model, one task and one seed, the results are descriptive. Relative coordinates are a cheap, model-independent step that, paired with fine-tuning, can help compact on-device planners scale to larger grids.</p>
+    </div>
+    <dl class="figures">
+      <div><dt>78.8% → 88.2%</dt><dd>Mean OOD success rate, A vs. R-nl after fine-tuning</dd></div>
+      <div><dt>84.7% → 97.3%</dt><dd>Success rate on 7×7 grids, A vs. R-nl</dd></div>
+      <div><dt>+71.2 to +85.1</dt><dd>OOD points added by QLoRA over few-shot</dd></div>
+    </dl>
+  </section>
+
+  <section id="representations">
+    <h2>Proposed input representations</h2>
+    <p class="lead">In all of them only the input description is rewritten; the grid, the reference answer and the output are unchanged. Each relative coordinate is (position of the object) − (position of the origin), in (row, column) order.</p>
+    <div class="tablewrap">
+      <table class="reps">
+        <caption>The five input conditions on one sample: robot at (0,1), goal at (3,4), one obstacle at (2,1). Every input starts with “You are in a 6 by 6 world.” The output is identical in all five: right right right down down down.</caption>
+        <thead><tr><th scope="col">Code</th><th scope="col">Frame, format</th><th scope="col">Input (rest of the text)</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">A</th><td>Absolute, numeric</td><td><code>There are obstacles that you have to avoid at: (2,1). Go from (0,1) to (3,4)</code></td></tr>
+          <tr><th scope="row">R-num</th><td>Robot, signed numeric</td><td><code>All coordinates are relative to the robot. There are obstacles that you have to avoid at: (+2,0). Go from (0,0) to (+3,+3)</code></td></tr>
+          <tr><th scope="row">R-nl</th><td>Robot, natural language</td><td><code>The goal is 3 cells to the right and 3 cells down from the robot. There are obstacles that you have to avoid. Obstacle 1 is 2 cells down from the robot. Go from the robot to the goal.</code></td></tr>
+          <tr><th scope="row">G-num</th><td>Goal, signed numeric</td><td><code>All coordinates are relative to the goal. There are obstacles that you have to avoid at: (−1,−3). Go from (−3,−3) to (0,0)</code></td></tr>
+          <tr><th scope="row">G-nl</th><td>Goal, natural language</td><td><code>The robot is 3 cells to the left and 3 cells up from the goal. There are obstacles that you have to avoid. Obstacle 1 is 3 cells to the left and 1 cell up from the goal. Go from the robot to the goal.</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+
+
+  <section id="results">
+    <h2>Results</h2>
+    <div class="split">
+      <div>
+        <h3>Pre- vs. post-fine-tuning evaluation</h3>
+        <p>Under zero-shot inference, SR stays near zero on every condition. Few-shot examples keep four representations below 5.5% on every split, but raise R-nl to 16.1% ID avg and 17.0% OOD avg. QLoRA fine-tuning yields large gains on every condition.</p>
+        <div class="tablewrap">
+          <table class="res">
+            <caption>Success rate (%), ID avg / OOD avg</caption>
+            <thead><tr><th scope="col">Input</th><th scope="col">Zero-shot</th><th scope="col">Few-shot</th><th scope="col">Fine-tuned</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">A</th><td>2.5 / 2.6</td><td>3.6 / 3.0</td><td>93.9 / 78.8</td></tr>
+              <tr><th scope="row">R-num</th><td>2.5 / 2.5</td><td>3.3 / 2.4</td><td>94.8 / 84.8</td></tr>
+              <tr><th scope="row">R-nl</th><td>0.4 / 0.8</td><td><b>16.1 / 17.0</b></td><td><b>97.3 / 88.2</b></td></tr>
+              <tr><th scope="row">G-num</th><td>2.2 / 2.1</td><td>3.3 / 2.1</td><td>94.2 / 83.9</td></tr>
+              <tr><th scope="row">G-nl</th><td>0.0 / 0.0</td><td>0.8 / 1.0</td><td>96.0 / 86.1</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3>Fine-tuned representation comparison</h3>
+        <p>All four proposed representations are above A on the OOD average, with the largest gap on 7×7 grids (94.3–97.3% against 84.7%). In distribution the gaps are small (+0.3 to +3.4 points).</p>
+        <div class="bars" id="bars" role="img" aria-label="Mean OOD success rate after fine-tuning: A 78.8, R-num 84.8, R-nl 88.2, G-num 83.9, G-nl 86.1"></div>
+        <div class="tablewrap">
+          <table class="res">
+            <caption>Fine-tuned success rate (%) by split</caption>
+            <thead><tr><th scope="col">Input</th><th scope="col">5×5</th><th scope="col">7×7</th><th scope="col">More obs.</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">A</th><td>91.7</td><td>84.7</td><td>60.0</td></tr>
+              <tr><th scope="row">R-num</th><td>93.5</td><td>94.4</td><td>66.5</td></tr>
+              <tr><th scope="row">R-nl</th><td><b>95.8</b></td><td><b>97.3</b></td><td><b>71.4</b></td></tr>
+              <tr><th scope="row">G-num</th><td>92.9</td><td>94.3</td><td>64.5</td></tr>
+              <tr><th scope="row">G-nl</th><td>93.8</td><td>96.0</td><td>68.6</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="discussion">
+    <h2>Discussion</h2>
+    <div class="points">
+      <p><b>Before fine-tuning.</b> Out of the box, Qwen2.5-3B cannot plan on PPNL even when constrained decoding enforces 100% valid syntax. QLoRA fine-tuning supplies the missing planning ability across all five inputs, while relative coordinates then drive OOD generalization.</p>
+      <p><b>Index 6.</b> On 7×7 samples without index 6, A reaches 97.0%, matching relative inputs (96.6–98.1%), but with index 6 it falls to 80.3%, whereas relative inputs lose only 1.1–3.2 points. This link is correlational.</p>
+      <p><b>Origins and formats.</b> Signed numbers behave similarly for robot and goal origins, whereas natural language favors the robot origin across all split groups (+1.3 to +2.8 points) and beats signed numbers in every cell.</p>
+      <p><b>Border information.</b> Dropping the robot's absolute position removes border information, causing far more grid exits than A (174–275 vs. 28), with 79–94% starting on the border.</p>
+      <p><b>Obstacle density.</b> Even R-nl fails on 28.6% of the more-obstacles split, showing that representation alone cannot solve obstacle density.</p>
+      <p><b>Limitations.</b> One model (Qwen2.5-3B with QLoRA), one template-generated task, one seed per condition, and OOD splits varying only grid size and obstacle count. Reference frame, format and wording change together, so no single factor is isolated.</p>
+    </div>
+  </section>
+
+  <section id="conclusion" class="closing">
+    <h2>Conclusion</h2>
+    <p class="statement">Input representation costs nothing at inference time and is model-independent, making it attractive for compact on-device robot planners.</p>
+    <p>Future directions include heading-aligned egocentric frames for continuous and 3D navigation, multi-goal or partially observed settings with dynamic obstacles, hybrid integration of SLM planners with classical planners or learned robot skills, and broader study of spatial and numerical representations in language models.</p>
+  </section>
+
+  <section id="cite">
+    <h2>Data, code and citation</h2>
+    <p>The scripts used to generate the four relative representations and to train and evaluate the models, the five adapters and the per-sample predictions are available at <a href="https://github.com/Nelaia/relative-coords-ppnl">github.com/Nelaia/relative-coords-ppnl</a>. The original PPNL data and code are available at <a href="https://github.com/MohamedAghzal/llms-as-path-planners">github.com/MohamedAghzal/llms-as-path-planners</a>.</p>
+<pre><code>@misc{nguyen2026relativecoords,
+  title  = {Do Relative Coordinates Help Small Language Models Plan Paths on Unseen Grids?
+            A Comparison of Absolute, Robot-Relative and Goal-Relative Inputs},
+  author = {Le Nguyen Tri Nguyen and Le Hoai Nam and Tran Kim Hieu and
+            Nguyen Tan Hoang Phuoc and Binh Bui Thanh},
+  year   = {2026}
+}</code></pre>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <p class="credit">King model: “A Beautiful Game”, © 2020 ASWF and © 2022 Ed Mackey, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, from <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ABeautifulGame">Khronos glTF Sample Assets</a> (two pieces extracted, textures resized).</p>
+</footer>
+
+<script src="static/vendor/three.min.js"></script>
+<script src="static/vendor/GLTFLoader.js"></script>
+<script src="static/vendor/CopyShader.js"></script>
+<script src="static/vendor/BokehShader.js"></script>
+<script src="static/vendor/EffectComposer.js"></script>
+<script src="static/vendor/RenderPass.js"></script>
+<script src="static/vendor/ShaderPass.js"></script>
+<script src="static/vendor/BokehPass.js"></script>
+<script src="static/data.js"></script>
+<script src="static/board.js"></script>
+<script src="static/app.js"></script>
+</body>
+</html>
