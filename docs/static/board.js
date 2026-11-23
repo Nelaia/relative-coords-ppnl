@@ -385,7 +385,9 @@
       // the king sits low in the frame, clear of the title above and the byline below
       const heroPos = new THREE.Vector3(k.x + 0.9 + drift, narrow ? 3.6 : 3.2, k.z + (narrow ? 19 : 16));
       const heroTgt = new THREE.Vector3(k.x, narrow ? 0.8 : 0.75, k.z);
-      const demoPos = new THREE.Vector3(0, narrow ? 12 : 9.2, narrow ? 10.5 : 12.4), demoTgt = new THREE.Vector3(0, 0.2, -1.1);
+      // on tall screens pull back in proportion to the aspect so the whole board, printer and block fit the top area
+      const fit = narrow ? Math.min(2.1, Math.max(1.7, 0.8 / (w / h))) : 1; // board gets only the top half on narrow screens
+      const demoPos = new THREE.Vector3(0, narrow ? 10.5 * fit : 9.2, narrow ? 10 * fit : 12.4), demoTgt = new THREE.Vector3(0, 0.2, narrow ? -0.9 : -1.1);
       this.camera.position.lerpVectors(heroPos, demoPos, e);
       this.camTarget.lerpVectors(heroTgt, demoTgt, e); this.camera.lookAt(this.camTarget);
       this.camera.fov = narrow ? 40 : 30;

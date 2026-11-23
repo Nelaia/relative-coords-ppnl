@@ -117,7 +117,7 @@
   const clamp = v => Math.min(1, Math.max(0, v));
   function layout() {
     const w = innerWidth, narrow = w < 960;
-    board.shift = narrow ? [0, innerHeight * 0.26] : [ui.offsetWidth / 2 + 16, 0];
+    board.shift = narrow ? [0, innerHeight * (w / innerHeight < 0.6 ? 0.21 : 0.16)] : [ui.offsetWidth / 2 + 16, 0];
     // hero: board to the right of the text column (desktop) or below it (phone)
     board.heroShift = narrow ? [0, innerHeight * 0.1] : [0, innerHeight * 0.05]; // centred text: the board sits small in the band between title and byline
   }
@@ -131,7 +131,9 @@
     hero.style.opacity = 1 - h; hero.style.transform = `translateY(${-h * 18}vh)`; hero.style.visibility = h >= 1 ? 'hidden' : '';
     const d = clamp((p - 0.6) / 0.4);           // then the demo panel slides in
     ui.style.opacity = d; ui.style.transform = innerWidth < 960 ? `translateY(${(1 - d) * 30}vh)` : `translateX(${(1 - d) * 12}vw)`;
-    ui.style.visibility = d <= 0 ? 'hidden' : 'visible'; pipe.style.opacity = d; meta.style.opacity = 1 - h * 0.6;
+    ui.style.visibility = d <= 0 ? 'hidden' : 'visible'; pipe.style.opacity = d;
+    // on narrow screens the top row gives way to the step bar and the SLM block
+    meta.style.opacity = innerWidth < 960 ? 1 - h : 1 - h * 0.6; meta.style.visibility = innerWidth < 960 && h >= 1 ? 'hidden' : '';
     if (p >= 0.98 && !live) { live = true; renderAll(); }
     if (p < 0.6 && live) { live = false; runId++; board.setMap(q()); fill(); }
   }

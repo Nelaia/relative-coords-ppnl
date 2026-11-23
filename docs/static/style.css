@@ -237,3 +237,17 @@ pre{margin:0;background:var(--paper);padding:16px 18px;white-space:pre-wrap;word
 }
 .herotext .byline{margin-top:auto}
 @media(max-width:600px){.statement{font-size:1.15rem}}
+
+/* phone: the results matrix fits the width without sideways scrolling */
+@media(max-width:600px){
+  .cell{width:13px;height:13px}
+  .matrix tfoot th{white-space:normal;max-width:44px;line-height:1.1}
+  .matrix{border-spacing:2px 2px}
+  .matrix .sg,.matrix tfoot td.sg,.matrix tbody td.sg{padding-left:2px}
+  .matrix th.cc{height:44px}
+  .matrix th.cc span,.matrix thead th,.matrix tfoot th,.matrix tfoot td{font-size:11px}
+  .matrix tbody th button{font-size:12px;padding:3px 0}
+  .matrix caption{max-width:100%}
+}
+@media(max-width:959px){.pipe{top:12px}}
+@media(max-width:600px){.demoui{padding-left:14px;padding-right:14px}}
