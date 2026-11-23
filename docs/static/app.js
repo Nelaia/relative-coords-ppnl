@@ -119,9 +119,15 @@
     const w = innerWidth, narrow = w < 960;
     board.shift = narrow ? [0, innerHeight * (w / innerHeight < 0.6 ? 0.21 : 0.16)] : [ui.offsetWidth / 2 + 16, 0];
     // hero: board to the right of the text column (desktop) or below it (phone)
-    board.heroShift = narrow ? [0, innerHeight * 0.1] : [0, innerHeight * 0.05]; // centred text: the board sits small in the band between title and byline
+    measureBand();
+  }
+  // the hero board fits the measured gap between the title block and the byline
+  function measureBand() {
+    const tb = $('.herotext .titleblock').getBoundingClientRect(), bl = $('.herotext .byline').getBoundingClientRect();
+    if (Math.abs(scrollY) < 2) board.heroBand = { top: tb.bottom + 12, bottom: bl.top - 12 };
   }
   addEventListener('resize', layout); layout();
+  if (document.fonts) document.fonts.ready.then(measureBand);
   function onScroll() {
     const pin = scrolly.firstElementChild; pin.scrollLeft = 0; pin.scrollTop = 0; // older browsers without overflow:clip
     const y = -scrolly.getBoundingClientRect().top, vh = innerHeight;

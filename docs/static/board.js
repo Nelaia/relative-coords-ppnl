@@ -145,6 +145,8 @@
       this.ltex = new THREE.CanvasTexture(this.lc); this.ltex.encoding = THREE.sRGBEncoding; this.ltex.anisotropy = 4;
       const face = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.1, h - 0.1), new THREE.MeshBasicMaterial({ map: this.ltex, transparent: true, toneMapped: false }));
       face.position.z = 0.33; blk.add(face);
+      this.blockLed = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 14), new THREE.MeshBasicMaterial({ color: 0x222222, toneMapped: false }));
+      this.blockLed.position.set(w / 2 - 0.2, h / 2 - 0.18, 0.34); blk.add(this.blockLed);
       blk.position.set(0, 1.8, -4.1); blk.rotation.x = -0.1;
       this.scene.add(blk); this.blockLines = ['Qwen2.5-3B', 'QLoRA'];
     }
@@ -377,14 +379,37 @@
     }
 
     /* Scroll-driven camera: p = 0 is the hero (low, close on the king), p = 1 is the full board for the demo. */
+    /* Shrink or grow the hero board and move it so its screen box sits inside heroBand (px between the
+       title block and the byline), with a margin. Converges over a few frames. */
+    fitHero(dir, tgt, w, h, narrow) {
+      const cam = this.camera, band = this.heroBand;
+      cam.fov = narrow ? 40 : 30;
+      cam.position.copy(tgt).addScaledVector(dir, this.heroDist); cam.lookAt(tgt);
+      cam.setViewOffset(w, h, 0, this.heroOff || 0, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      const pts = [];
+      for (const x of [-3.45, 3.45]) for (const z of [-3.45, 3.45]) for (const y of [-0.5, 0]) pts.push(new THREE.Vector3(x, y, z));
+      pts.push(pos(...(this.q ? this.q.start : [2, 2])).setY(1.5)); // top of the king
+      for (const v of pts) { v.project(cam); const px = (v.x + 1) / 2 * w, py = (1 - v.y) / 2 * h;
+        x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+      const bandH = Math.max(40, band.bottom - band.top), s = Math.min(bandH * 0.86 / (y1 - y0), w * 0.9 / (x1 - x0));
+      if (Math.abs(1 - s) > 0.01) this.heroDist *= Math.pow(1 / s, 0.5);
+      this.heroDist = Math.min(80, Math.max(6, this.heroDist));
+      const off = (y0 + y1) / 2 - (band.top + band.bottom) / 2;
+      if (Math.abs(off) > 0.5) this.heroOff = (this.heroOff || 0) + off * 0.5;
+    }
+
     updateCam(t) {
       const sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
       const e = sm(0, 1, this.p), w = this.canvas.clientWidth, h = this.canvas.clientHeight, narrow = w / h < 1;
       // fixed anchor on the board, not the selected map's start cell, so the hero framing never changes
       const k = pos(2, 2), drift = Math.sin(t * 0.15) * 0.12 * (1 - e);
       // the king sits low in the frame, clear of the title above and the byline below
-      const heroPos = new THREE.Vector3(k.x + 0.9 + drift, narrow ? 3.6 : 3.2, k.z + (narrow ? 19 : 16));
-      const heroTgt = new THREE.Vector3(k.x, narrow ? 0.8 : 0.75, k.z);
+      const heroTgt = new THREE.Vector3(k.x, 0.4, k.z);
+      const heroDir = new THREE.Vector3(0.9, 3.2, 16).normalize();
+      if (!this.heroDist) this.heroDist = 16.4;
+      if (this.heroBand && e < 0.02) this.fitHero(heroDir, heroTgt, w, h, narrow);
+      const heroPos = heroTgt.clone().addScaledVector(heroDir, this.heroDist); heroPos.x += drift;
       // on tall screens pull back in proportion to the aspect so the whole board, printer and block fit the top area
       const fit = narrow ? Math.min(2.1, Math.max(1.7, 0.8 / (w / h))) : 1; // board gets only the top half on narrow screens
       const demoPos = new THREE.Vector3(0, narrow ? 10.5 * fit : 9.2, narrow ? 10 * fit : 12.4), demoTgt = new THREE.Vector3(0, 0.2, narrow ? -0.9 : -1.1);
@@ -392,7 +417,7 @@
       this.camTarget.lerpVectors(heroTgt, demoTgt, e); this.camera.lookAt(this.camTarget);
       this.camera.fov = narrow ? 40 : 30;
       // keep the board clear of the side panel (desktop) or bottom sheet (phone)
-      const hs = this.heroShift;
+      const hs = [0, this.heroOff || 0];
       this.camera.setViewOffset(w, h, hs[0] + (this.shift[0] - hs[0]) * e, hs[1] + (this.shift[1] - hs[1]) * e, w, h);
       this.camera.updateProjectionMatrix();
       this.blockY = 1.8 + (1 - sm(0.35, 1, this.p)) * 6;
@@ -404,7 +429,8 @@
       this.goalRing.scale.setScalar(1 + Math.sin(t * 3) * 0.06);
       this.block.position.y = (this.scrolly ? this.blockY : 1.8) + Math.sin(t * 1.3) * 0.06;
       if (this.scrolly) this.updateCam(t);
-      this.mats.block.emissiveIntensity = this.thinking ? 0.3 + 0.25 * Math.sin(t * 16) : (this.curStep === 'prompt' ? 0.12 : 0);
+      this.mats.block.emissiveIntensity = 0;
+      if (this.blockLed) this.blockLed.material.color.setHex(this.thinking ? (Math.sin(t * 18) > 0 ? 0x5cff8a : 0x0f2a18) : (this.curStep === 'slm' ? 0x5cff8a : 0x222222));
       this.mats.plate.emissiveIntensity = 0;
       this.obsGroup.children.forEach(g => { g.children[0].material = this.mats.plate; });
       if (this.scanRow > -5) this.obsGroup.children.forEach(g => {
