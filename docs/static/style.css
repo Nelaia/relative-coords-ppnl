@@ -121,7 +121,7 @@ i.ok{background:var(--ok)} i.bad{background:var(--bad)}
 .tokens span.on{background:var(--robot);color:#fff}
 .tokens span.bad{background:var(--bad);color:#fff}
 .tokens span.more{background:var(--paper);color:var(--fg)}
-@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{from{transform:translateY(10px) scale(.92)}to{transform:none}} /* no opacity: a paused animation must never leave a chip invisible */
 .result{position:absolute;left:32px;bottom:32px;z-index:2;font-weight:800;font-size:15px;padding:12px 18px;background:var(--paper)}
 .result:empty{display:none}
 .result.ok{background:var(--ok);color:#fff} .result.bad{background:var(--bad);color:#fff}
@@ -236,3 +236,4 @@ pre{margin:0;background:var(--paper);padding:16px 18px;white-space:pre-wrap;word
   .scrollhint{display:none}
 }
 .herotext .byline{margin-top:auto}
+@media(max-width:600px){.statement{font-size:1.15rem}}
