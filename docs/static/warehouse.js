@@ -207,7 +207,7 @@
       this.pose(dist, walking, impact);
     }
     pose(dist, walking, impact = 0) {
-      if (!this.go2) return; const s = this.go2.set, ph = dist / 0.33 * Math.PI * 2;
+      if (!this.go2) return; const s = this.go2.set, ph = dist / 0.6 * Math.PI * 2; // stride 0.6 m per gait cycle so feet do not slide
       [['FL', 0], ['RR', 0], ['FR', Math.PI], ['RL', Math.PI]].forEach(([leg, o]) => {
         const q = ph + o, lift = walking ? Math.max(0, Math.sin(q)) : 0;
         s(leg + '_hip_joint', 0);
@@ -239,7 +239,8 @@
     shotHero(rect) {
       // seen from the open side of the start cell (outside the grid), so no crate stands between camera and robot
       // high three-quarter view down onto the robot and its neighbouring cells: nothing stands between camera and robot
-      const p = cell(...this.q.start), t = p.clone().setY(0.2);
+      // follows the robot while it walks in the hero
+      const p = this.follow ? this.robot.position.clone() : cell(...this.q.start), t = p.clone().setY(0.2);
       const pts = [-1.3, 1.3].flatMap(x => [-1.1, 1.1].flatMap(z => [0, 0.5].map(y => new THREE.Vector3(p.x + x, y, p.z + z))));
       return this.fitCam('hero', new THREE.Vector3(0.5, 1.05, 0.85).normalize(), t, pts, rect);
     }

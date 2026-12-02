@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Relative Coordinates for SLM Path Planning</title>
-<meta name="description" content="Do Relative Coordinates Help Small Language Models Plan Paths on Unseen Grids? A Comparison of Absolute, Robot-Relative and Goal-Relative Inputs.">
+<meta name="description" content="Relative Coordinates Improve Path Planning Generalization in Small Language Models: An Empirical Study. ICIIT ’27. Robot- and goal-relative coordinates lift out-of-distribution path-planning success of a fine-tuned Qwen2.5-3B from 82.8% to up to 92.9%.">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){document.documentElement.dataset.theme='light'}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,70 +18,75 @@
 
     <div class="topbar">
       <span>Qwen2.5-3B · QLoRA</span>
-      <span class="mid">University of Information Technology · VNU-HCM</span>
+      <span class="mid">ICIIT ’27 · Ho Chi Minh City</span>
       <button id="themeBtn" type="button">Dark mode</button>
     </div>
 
     <header class="herotext panel" data-scene="hero">
       <div class="titleblock">
-        <h1>Do Relative Coordinates Help Small Language Models Plan Paths on Unseen Grids?</h1>
-        <p class="subtitle">A Comparison of Absolute, Robot-Relative and Goal-Relative Inputs</p>
+        <h1>Relative Coordinates Improve Path Planning Generalization in Small Language Models</h1>
+        <p class="subtitle">An Empirical Study · ICIIT ’27, March 04–07, 2027, Ho Chi Minh City</p>
       </div>
       <div class="byline">
-        <p class="authors">Le Nguyen Tri Nguyen<sup>1,2</sup>, Le Hoai Nam<sup>1,2</sup>, Tran Kim Hieu<sup>1,2</sup>, Nguyen Tan Hoang Phuoc<sup>1,2*</sup>, Binh Bui Thanh<sup>1,2</sup></p>
-        <p class="affil"><sup>1</sup>University of Information Technology, Ho Chi Minh City, Vietnam · <sup>2</sup>Vietnam National University, Ho Chi Minh City, Vietnam · <sup>*</sup>Corresponding author</p>
+        <p class="authors">Nguyen Le Nguyen Tri<sup>1,2</sup>, Nam Le Hoai<sup>1,2</sup>, Hieu Tran Kim<sup>1,2</sup>, Binh Bui Thanh<sup>1,2</sup>, Tran Duc Le<sup>3</sup>, Phuoc Nguyen T. H.<sup>1,2*</sup></p>
+        <p class="affil"><sup>1</sup>University of Information Technology, Ho Chi Minh City, Vietnam · <sup>2</sup>Vietnam National University Ho Chi Minh City, Vietnam · <sup>3</sup>University of Wisconsin-Stout Polytechnic, USA · <sup>*</sup>Corresponding author</p>
         <nav class="links" aria-label="Paper links">
           <a class="btn primary" href="static/paper.pdf">Paper (PDF)</a>
+          <a class="btn" href="https://link.uit.edu.vn/SLM-Nav">Demo &amp; artifacts</a>
           <a class="btn" href="https://github.com/Nelaia/relative-coords-ppnl">Code</a>
           <a class="btn" href="https://github.com/MohamedAghzal/llms-as-path-planners">PPNL benchmark</a>
         </nav>
-        <p class="scrollhint">Scroll to watch the robot</p>
+        <p class="scrollhint">Scroll down: each scene plays on its own</p>
       </div>
     </header>
 
     <div class="panels">
       <section class="panel" data-scene="task">
         <h2>The task</h2>
-        <p>A small language model reads a text description of a 6×6 grid and answers with moves (up, down, left, right). The robot executes them. It must reach the goal without touching an obstacle.</p>
+        <p>A small language model reads a text description of a 6×6 grid and answers with moves (up, down, left, right). The robot executes them and must reach the goal without touching an obstacle. The planner is trained only on 6×6 grids with 1–5 obstacles.</p>
         <p class="note">Map #3342 from the more-obstacles split: 7 crates, shortest path 6 moves.</p>
       </section>
 
       <section class="panel" data-scene="inputs">
         <h2>Five ways to describe it</h2>
-        <p>Only the input text changes. Positions are absolute (A), or relative to the robot (R) or to the goal (G), written as signed numbers or in plain words.</p>
+        <p>Only the input text changes. Positions are absolute (A), or shifted so the robot (R) or the goal (G) is the origin, written as signed numbers or in natural language. Model, grid and target moves stay the same.</p>
         <ol class="inputs" id="inputsList"></ol>
       </section>
 
       <section class="panel" data-scene="before">
         <h2>Before fine-tuning</h2>
-        <p>Base Qwen2.5-3B with few-shot prompting. On this map every input fails.</p>
+        <p>Base Qwen2.5-3B with three worked examples (few-shot). Out of the box it almost always fails: 0.0–3.6% success, except R-nl at 17.4% OOD. On this map every input fails.</p>
+        <div class="player" role="group" aria-label="Playback"></div>
         <div class="dots" aria-label="Result for each input on this map"></div>
         <div class="runs"></div>
       </section>
 
       <section class="panel" data-scene="after">
         <h2>After QLoRA fine-tuning</h2>
-        <p>The same model fine-tuned with QLoRA on 6×6 grids. On the same map every input now reaches the goal.</p>
+        <p>The same model fine-tuned with QLoRA on 6×6 grids. Fine-tuning adds 75.5–89.6 OOD points. On the same map every input now reaches the goal.</p>
+        <div class="player" role="group" aria-label="Playback"></div>
         <div class="dots" aria-label="Result for each input on this map"></div>
         <div class="runs"></div>
       </section>
 
       <section class="panel" data-scene="matters">
         <h2>Where the wording matters</h2>
-        <p>Map #2979, fine-tuned model. With absolute coordinates the robot hits a crate; described relative to the robot in words, it reaches the goal.</p>
+        <p>Map #2979, fine-tuned model. With absolute coordinates the robot hits a crate; described relative to the robot in natural language, it reaches the goal.</p>
+        <div class="player" role="group" aria-label="Playback"></div>
         <div class="dots" aria-label="Result for each input on this map"></div>
         <div class="runs"></div>
       </section>
 
       <section class="panel" data-scene="results">
         <h2>Across the benchmark</h2>
-        <p>Mean success rate on the three out-of-distribution splits after fine-tuning:</p>
-        <div class="bars" id="bars" role="img" aria-label="Mean OOD success rate: A 78.8 percent, R-nl 88.2 percent"></div>
+        <p>Mean OOD success rate after fine-tuning, over 18,918 test instances (5×5, 7×7 and more obstacles):</p>
+        <div class="bars" id="bars" role="img" aria-label="Mean OOD success rate: A 82.8, R-num 89.2, R-nl 92.9, G-num 88.1, G-nl 90.6 percent"></div>
         <dl class="figs">
-          <div><dt>84.7% → 97.3%</dt><dd>unseen 7×7 grids, A vs. R-nl</dd></div>
-          <div><dt>60.0% → 71.4%</dt><dd>more obstacles: better, still hard</dd></div>
+          <div><dt>84.7 → 97.3%</dt><dd>unseen 7×7 grids, A vs. R-nl (+12.6)</dd></div>
+          <div><dt>70.9 → 84.4%</dt><dd>denser obstacles, A vs. R-nl (+13.5)</dd></div>
+          <div><dt>22 vs. 120–163</dt><dd>grid exits: relative inputs lose border awareness</dd></div>
         </dl>
-        <p class="note">The maps above are selected illustrations. One model, one training run per input.</p>
+        <p class="note">Bars start at 60%. The maps above are selected illustrations. One model, one benchmark, one training seed per input.</p>
       </section>
     </div>
   </div>
@@ -92,15 +97,18 @@
     <h2>Read more</h2>
     <nav class="links" aria-label="Paper links">
       <a class="btn primary" href="static/paper.pdf">Paper (PDF)</a>
-      <a class="btn" href="https://github.com/Nelaia/relative-coords-ppnl">Code, adapters and predictions</a>
+      <a class="btn" href="https://link.uit.edu.vn/SLM-Nav">Demo, datasets and artifacts</a>
+      <a class="btn" href="https://github.com/Nelaia/relative-coords-ppnl">Code</a>
       <a class="btn" href="https://github.com/MohamedAghzal/llms-as-path-planners">PPNL benchmark</a>
     </nav>
-<pre><code>@misc{nguyen2026relativecoords,
-  title  = {Do Relative Coordinates Help Small Language Models Plan Paths on Unseen Grids?
-            A Comparison of Absolute, Robot-Relative and Goal-Relative Inputs},
-  author = {Le Nguyen Tri Nguyen and Le Hoai Nam and Tran Kim Hieu and
-            Nguyen Tan Hoang Phuoc and Binh Bui Thanh},
-  year   = {2026}
+<pre><code>@inproceedings{nguyen2027relativecoords,
+  title     = {Relative Coordinates Improve Path Planning Generalization in
+               Small Language Models: An Empirical Study},
+  author    = {Nguyen Le Nguyen Tri and Nam Le Hoai and Hieu Tran Kim and
+               Binh Bui Thanh and Tran Duc Le and Phuoc Nguyen T. H.},
+  booktitle = {ICIIT '27},
+  address   = {Ho Chi Minh City, Vietnam},
+  year      = {2027}
 }</code></pre>
     <p class="credit">Robot model: Unitree Go2 meshes and URDF from <a href="https://github.com/unitreerobotics/unitree_ros">unitreerobotics/unitree_ros</a>, BSD-3-Clause, simplified for the web.</p>
   </div>

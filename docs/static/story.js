@@ -37,7 +37,7 @@
   /* scene definitions: weight = scroll length in screens */
   const RUN = (q, stage, cond) => ({ q, stage, cond, plan: planRun(q, q.res[stage][cond].path), ok: q.res[stage][cond].ok });
   const scenes = [
-    { id: 'hero', w: 1.1, q: M1, shot: 'hero' },
+    { id: 'hero', w: 1.1, q: M1, shot: 'hero', loop: [RUN(M1, 'ft', 'rnl')] },
     { id: 'task', w: 1.2, q: M1, shot: 'grid' },
     { id: 'inputs', w: 1.8, q: M1, shot: 'grid' },
     { id: 'before', w: 2, q: M1, shot: 'grid', runs: [RUN(M1, 'fs', 'a')], stage: 'fs' },
@@ -52,6 +52,9 @@
   $$('.panel[data-scene]').forEach(p => {
     const sc = scenes.find(s => s.id === p.dataset.scene); if (!sc || !sc.runs) return;
     p.querySelector('.dots').innerHTML = dots(sc.q, sc.stage);
+    p.querySelector('.player').innerHTML = `<button type="button" class="pp" aria-label="Pause the robot">Pause</button>
+      <button type="button" class="rp" aria-label="Replay from the start">Replay</button>
+      <span class="ctr" aria-live="polite"></span><span class="prog" aria-hidden="true"><i></i></span>`;
     p.querySelector('.runs').innerHTML = sc.runs.map((r, i) => {
       const lab = CONDS.find(c => c[0] === r.cond);
       return `<div class="run" data-i="${i}"><p class="io"><b>Input ${lab[1]}</b> <span>${lab[2]}</span></p>
@@ -73,11 +76,33 @@
     const tb = $('.herotext .titleblock').getBoundingClientRect(), bl = $('.herotext .byline').getBoundingClientRect();
     const heroR = { l: w * 0.1, r: w * 0.9, t: tb.bottom + 14, b: bl.top - 14 };
     const panel = $('.panels').getBoundingClientRect();
-    const sideR = narrow ? { l: 12, r: w - 12, t: 70, b: h * 0.5 - 12 } : { l: panel.right + 40, r: w - 28, t: 84, b: h - 48 };
+    const sideR = narrow ? { l: 12, r: w - 12, t: 64, b: h * 0.42 - 10 } : { l: panel.right + 40, r: w - 28, t: 84, b: h - 48 };
     return { heroR, sideR, narrow };
   }
   let R = null;
   const refit = () => { R = rects(); }; addEventListener('resize', refit); if (document.fonts) document.fonts.ready.then(refit);
+
+  /* playback: the robot walks on its own; scrolling only moves between scenes */
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const T_PRE = 700, T_STEP = 560, T_POST = 1900;
+  const runDur = r => (r.plan.steps + (r.plan.outcome === 'hit' || r.plan.outcome === 'exit' ? 0.42 : 0)) * T_STEP;
+  const player = { scene: null, t0: 0, paused: false, at: 0 };
+  const now = () => performance.now();
+  const elapsed = () => player.paused ? player.at : now() - player.t0;
+  function enter(sc) { player.scene = sc.id; player.t0 = now(); player.paused = reduced; player.at = reduced ? Infinity : 0; }
+  function timeline(runs, e) {
+    const slots = runs.map(r => T_PRE + runDur(r) + T_POST), tot = slots.reduce((a, b) => a + b, 0);
+    if (!isFinite(e)) return { k: runs.length - 1, ru: 1, pos: 1 };
+    let t = e % tot, k = 0; while (k < runs.length - 1 && t > slots[k]) { t -= slots[k]; k++; }
+    return { k, ru: clamp((t - T_PRE) / runDur(runs[k])), pos: (e % tot) / tot };
+  }
+  $('.panels').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.classList.contains('pp')) {
+      if (player.paused) { player.t0 = now() - (isFinite(player.at) ? player.at : 0); player.paused = false; }
+      else { player.at = elapsed(); player.paused = true; }
+    } else if (b.classList.contains('rp')) { player.t0 = now(); player.paused = false; player.at = 0; }
+  });
 
   function frame() {
     if (!wh || !wh.W || !R) return;
@@ -85,17 +110,19 @@
     let i = scenes.length - 1; for (let k = 0; k < scenes.length; k++) if (y < starts[k] + scenes[k].w) { i = k; break; }
     const sc = scenes[i], u = clamp((y - starts[i]) / sc.w);
     wh.setMap(sc.q);
+    if (player.scene !== sc.id) enter(sc);
 
     // camera: each scene has its own framing; the first quarter of a scene glides in from the previous one
     const shot = s => s.shot === 'hero' ? wh.shotHero(R.heroR) : wh.shotGrid(s.shot, R.sideR, s.shot === 'top' ? new THREE.Vector3(0.05, 1, 0.42) : new THREE.Vector3(0.28, 0.82, 0.78));
     const cur = shot(sc), prev = i > 0 ? shot(scenes[i - 1]) : cur;
     wh.applyShot(prev, cur, ss(0, 0.3, u));
 
-    // robot
-    if (sc.runs) { const n = sc.runs.length, k = Math.min(n - 1, Math.floor(u * n)), lu = u * n - k;
-      wh.setRun(sc.runs[k].plan, ss(0.14, 0.84, lu)); scRunUI(sc, k, ss(0.14, 0.84, lu)); }
+    // robot: plays by itself on a loop while the scene is on screen
+    const runs = sc.runs || sc.loop;
+    if (runs) { const tl = timeline(runs, elapsed()); wh.setRun(runs[tl.k].plan, tl.ru); if (sc.runs) scRunUI(sc, tl); }
     else if (sc.hold) wh.setRun(sc.hold.plan, 1);
     else wh.setRun(null, 0);
+    wh.follow = sc.shot === 'hero';
 
     // panels follow the scroll: in, hold, out
     for (const s of scenes) { const p = panels[s.id]; if (!p) continue;
@@ -103,10 +130,16 @@
       const a = (k === 0 ? 1 : ss(0, 0.12, lu)) * (k === scenes.length - 1 ? 1 : 1 - ss(0.88, 1, lu));
       p.style.opacity = a; p.style.transform = `translateY(${(1 - a) * (lu < 0.5 ? 28 : -28)}px)`; p.style.visibility = a < 0.01 ? 'hidden' : 'visible'; }
     $('.herotext').style.pointerEvents = i === 0 ? '' : 'none';
-    if (sc.id === 'inputs') $$('#inputsList li').forEach((li, k) => li.classList.toggle('on', u > 0.1 + k * 0.15));
+    for (const s of scenes) if (panels[s.id]) panels[s.id].classList.toggle('on', s === sc);
+    if (sc.id === 'inputs') { const e = elapsed(); $$('#inputsList li').forEach((li, k) => li.classList.toggle('on', e > 250 + k * 550)); }
   }
-  function scRunUI(sc, k, ru) {
-    const p = panels[sc.id]; p.querySelectorAll('.run').forEach((el, j) => el.classList.toggle('on', j === k));
+  function scRunUI(sc, tl) {
+    const { k, ru } = tl, p = panels[sc.id]; p.querySelectorAll('.run').forEach((el, j) => el.classList.toggle('on', j === k));
+    const pp = p.querySelector('.pp'), lab = player.paused ? 'Play' : 'Pause';
+    if (pp.textContent !== lab) { pp.textContent = lab; pp.setAttribute('aria-label', player.paused ? 'Play the robot' : 'Pause the robot'); }
+    const ctr = `Run ${k + 1} of ${sc.runs.length}: input ${CONDS.find(c => c[0] === sc.runs[k].cond)[1]}`;
+    const c = p.querySelector('.ctr'); if (c.textContent !== ctr) c.textContent = ctr;
+    p.querySelector('.prog i').style.transform = `scaleX(${tl.pos})`;
     const run = p.querySelectorAll('.run')[k], plan = sc.runs[k].plan, total = plan.steps + (plan.outcome === 'hit' ? 0.42 : 0);
     run.querySelectorAll('.chips span').forEach((c, j) => { c.classList.toggle('done', ru * total > j + 0.5); c.classList.toggle('bad', plan.outcome === 'hit' && j === plan.steps && ru > 0.97); });
     run.querySelector('.verdict').classList.toggle('show', ru > 0.97);
@@ -116,7 +149,7 @@
   wh.onFrame = frame; refit();
   addEventListener('scroll', () => { /* frame() runs every animation frame */ }, { passive: true });
 
-  /* results: bars grow with the scroll */
-  const bars = [['A', 78.8], ['R-nl', 88.2]];
-  $('#bars').innerHTML = bars.map(([k, v]) => `<div class="bar"><span>${k}</span><div class="track"><div class="fill ${k === 'A' ? 'abs' : ''}" style="--w:${v}%"></div></div><b>${v}%</b></div>`).join('');
+  /* results: mean OOD success rate after fine-tuning (Table 2 of the paper) */
+  const bars = [['A', 82.8], ['R-num', 89.2], ['R-nl', 92.9], ['G-num', 88.1], ['G-nl', 90.6]];
+  $('#bars').innerHTML = bars.map(([k, v]) => `<div class="bar"><span>${k}</span><div class="track"><div class="fill ${k === 'A' ? 'abs' : k === 'R-nl' ? 'best' : ''}" style="--w:${(v - 60) / 40 * 100}%"></div></div><b>${v}%</b></div>`).join('');
 })();
