@@ -47,7 +47,7 @@
       const m = meshes[v.mesh]; if (!m) continue;
       const vis = m.clone(true); vis.position.set(...v.xyz); vis.rotation.set(v.rpy[0], v.rpy[1], v.rpy[2], 'ZYX');
       vis.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; const light = o.material.color.r + o.material.color.g + o.material.color.b > 1.5;
-        o.material = o.material.clone(); o.material.roughness = 0.45; o.material.metalness = 0.1; o.material.envMapIntensity = 0.45; if (light) bodyMats.push(o.material); } });
+        o.material = o.material.clone(); o.material.roughness = 0.45; o.material.metalness = 0.1; o.material.envMapIntensity = 0.45; o.material.side = THREE.DoubleSide; o.material.flatShading = false; if (light) bodyMats.push(o.material); } });
       link(name).add(vis);
     }
     for (const j of spec.joints) {
