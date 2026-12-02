@@ -149,3 +149,41 @@ h1{font-family:var(--display);font-weight:900;font-stretch:120%;font-size:clamp(
   .figs dt{font-size:1.2rem}
   .bars{gap:6px;margin-bottom:12px}.bar .track{height:20px}
 }
+
+/* ---------- cinematic hero: night warehouse, one warm spotlight, type set straight on the dark ---------- */
+:root{--night:#07080b;--ink-n:#f3efe6;--soft-n:#b7b0a3;--amber:#e8a542}
+.herotext{color:var(--ink-n);text-align:left;justify-content:center;gap:clamp(28px,6vh,64px);padding:clamp(88px,12vh,128px) clamp(24px,5vw,72px) clamp(28px,5vh,48px)}
+/* scrim under the type only: the left of the frame darkens so the letters always read */
+.herotext::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,rgba(7,8,11,.88) 0%,rgba(7,8,11,.55) 42%,rgba(7,8,11,0) 66%)}
+.herotext .titleblock,.herotext .byline{background:none;padding:0;width:auto;max-width:min(860px,58vw);margin:0}
+.kicker{font-weight:700;font-size:15px;letter-spacing:.02em;color:var(--amber);margin:0 0 18px}
+.herotext h1{font-size:clamp(2.3rem,3.9vw,4.4rem);line-height:.94;letter-spacing:-.045em;margin:0;max-width:none;text-wrap:balance;color:var(--ink-n)}
+.herotext .authors{color:var(--ink-n);margin:0;max-width:none}
+.herotext .affil{color:var(--soft-n);margin:8px 0 0;max-width:62ch}
+.herotext .links{justify-content:flex-start}
+.herotext .btn{color:var(--ink-n)}
+.herotext .btn.primary{background:var(--amber);color:#1a1206}
+.herotext .scrollhint{color:var(--soft-n);text-align:left}
+.live{position:absolute;right:clamp(24px,4vw,56px);bottom:clamp(24px,5vh,48px);width:min(420px,34vw);font-size:13px;color:var(--ink-n);
+  background:rgba(7,8,11,.62);padding:14px 16px;display:grid;gap:8px}
+.live p{margin:0;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.live b{color:var(--amber);font-weight:800;margin-right:6px;min-width:84px}
+.live .typed{font-family:var(--mono);color:var(--ink-n);flex:1;min-width:0}
+.caret{display:inline-block;width:7px;height:14px;background:var(--amber);animation:blink 1s steps(2) infinite;vertical-align:-2px}
+@keyframes blink{50%{opacity:0}}
+.live .moves{display:flex;flex-wrap:wrap;gap:3px}
+.live .moves span{font-weight:700;padding:3px 7px;background:rgba(255,255,255,.08);color:var(--soft-n)}
+.live .moves span.done{background:var(--amber);color:#1a1206}
+/* the top bar reads light while the hero is dark */
+body.at-hero .topbar{color:var(--ink-n)}
+body.at-hero #themeBtn{background:transparent;color:var(--ink-n);box-shadow:inset 0 0 0 1.5px rgba(243,239,230,.6)}
+.topbar,#themeBtn{transition:color .4s var(--ease),background-color .4s var(--ease)}
+@media(max-width:899px),(max-aspect-ratio:9/10){
+  .herotext{justify-content:space-between;gap:0;padding:70px 18px 22px}
+  .herotext::before{background:linear-gradient(180deg,rgba(7,8,11,.86) 0%,rgba(7,8,11,.2) 34%,rgba(7,8,11,.2) 52%,rgba(7,8,11,.9) 74%)}
+  .herotext .titleblock,.herotext .byline{max-width:none}
+  .herotext h1{font-size:1.75rem}
+  .live{display:none}
+}
+@media (prefers-reduced-motion: reduce){.caret{animation:none}}

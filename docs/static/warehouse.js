@@ -94,6 +94,35 @@
       k.shadow.mapSize.set(2048, 2048); k.shadow.bias = -0.0004; k.shadow.radius = 4;
       Object.assign(k.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 }); this.scene.add(k);
       this.fill = new THREE.DirectionalLight(0xdfe8ff, 0.5); this.fill.position.set(7, 5, -4); this.scene.add(this.fill);
+      const sp = this.spot = new THREE.SpotLight(0xffc77a, 0, 14, 0.36, 0.75, 1.4); sp.castShadow = true;
+      sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -0.0004; this.scene.add(sp, sp.target);
+      const beamGeo = new THREE.CylinderGeometry(0.06, 1.25, 4.4, 40, 1, true); beamGeo.translate(0, -2.2, 0);
+      this.beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0xffb860, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+      this.scene.add(this.beam);
+      const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+      const rg = g.createRadialGradient(128, 128, 0, 128, 128, 128); rg.addColorStop(0, 'rgba(255,190,110,0.55)'); rg.addColorStop(1, 'rgba(255,190,110,0)');
+      g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
+      this.pool = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+      this.pool.rotation.x = -Math.PI / 2; this.pool.position.y = 0.011; this.scene.add(this.pool);
+      this.night = 0; this.nightBg = new THREE.Color(0x07080b);
+    }
+    /* blend between the theme's daylight and the hero's night scene (n = 1 is full night) */
+    applyNight() {
+      const T = THEMES[this.theme], n = this.night, d = 1 - n;
+      // dim reflected studio light with the night so the spotlight carries the scene
+      if (n !== this._lastN) { this._lastN = n; const seen = new Set();
+        this.scene.traverse(o => { const m = o.material; if (!m || seen.has(m) || m.envMapIntensity === undefined) return; seen.add(m);
+          if (m.userData.env0 === undefined) m.userData.env0 = m.envMapIntensity; m.envMapIntensity = m.userData.env0 * (1 - 0.92 * n); }); }
+      this.renderer.toneMappingExposure = T.exposure * d + 0.9 * n;
+      this.key.intensity = T.key * d + 0.05 * n; this.hemi.intensity = T.hemi * d + 0.035 * n; this.fill.intensity = T.fill * d + 0.22 * n;
+      this.spot.intensity = 16 * n; this.beam.material.opacity = 0.06 * n; this.pool.material.opacity = n;
+      this.beam.visible = this.pool.visible = n > 0.01;
+      const r = this.robot.position;
+      this.spot.position.set(r.x + 0.4, 4.4, r.z + 0.3); this.spot.target.position.set(r.x, 0, r.z); this.spot.target.updateMatrixWorld();
+      this.beam.position.copy(this.spot.position);
+      this.pool.position.x = r.x; this.pool.position.z = r.z;
+      if (this.scene.fog) this.scene.fog.color.copy(this._dayBg).lerp(this.nightBg, n);
+      this.renderer.setClearColor(this.nightBg, n);
     }
     buildFloor() {
       const f = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), this.mats.floor); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; this.scene.add(f);
@@ -156,6 +185,7 @@
       this.mats.path.color.setHex(T.path);
       this.renderer.toneMappingExposure = T.exposure; this.key.intensity = T.key; this.hemi.intensity = T.hemi; this.fill.intensity = T.fill;
       this.scene.fog = new THREE.Fog(T.bg, 45, 110); // far enough for the pulled-back phone camera
+      this._dayBg = new THREE.Color(T.bg);
       if (this.go2) this.go2.bodyMats.forEach(m => m.color.setHex(T.body));
       this.drawFloorArt(); if (document.fonts) document.fonts.ready.then(() => this.drawFloorArt());
     }
@@ -241,8 +271,8 @@
       // high three-quarter view down onto the robot and its neighbouring cells: nothing stands between camera and robot
       // follows the robot while it walks in the hero
       const p = this.follow ? this.robot.position.clone() : cell(...this.q.start), t = p.clone().setY(0.2);
-      const pts = [-1.3, 1.3].flatMap(x => [-1.1, 1.1].flatMap(z => [0, 0.5].map(y => new THREE.Vector3(p.x + x, y, p.z + z))));
-      return this.fitCam('hero', new THREE.Vector3(0.5, 1.05, 0.85).normalize(), t, pts, rect);
+      const pts = [-0.7, 0.7].flatMap(x => [-0.6, 0.6].flatMap(z => [0, 0.62].map(y => new THREE.Vector3(p.x + x, y, p.z + z))));
+      return this.fitCam('hero', new THREE.Vector3(0.95, 0.5, 0.75).normalize(), t, pts, rect);
     }
     shotGrid(id, rect, dir) {
       const pts = [-3.3, 3.3].flatMap(x => [-3.3, 3.3].flatMap(z => [0, 0.9].map(y => new THREE.Vector3(x, y, z))));
@@ -262,6 +292,7 @@
       const now = performance.now();
       this.obsGroup.children.forEach(o => { const k = Math.min(1, Math.max(0, (now - o.userData.born) / 380)); o.scale.setScalar(0.001 + 0.999 * (1 - Math.pow(1 - k, 3))); });
       if (this.onFrame) this.onFrame(t);
+      this.applyNight();
       this.renderer.render(this.scene, this.camera);
     }
   }

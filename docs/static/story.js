@@ -75,7 +75,8 @@
     const w = innerWidth, h = innerHeight, narrow = w < 900 || w / h < 0.9;
     // layout positions (offsetTop) ignore the scroll-driven slide of the hero text, so the band is right at any scroll position
     const tbEl = $('.herotext .titleblock'), blEl = $('.herotext .byline');
-    const heroR = { l: w * 0.1, r: w * 0.9, t: tbEl.offsetTop + tbEl.offsetHeight + 14, b: blEl.offsetTop - 14 };
+    const heroR = narrow ? { l: w * 0.1, r: w * 0.9, t: tbEl.offsetTop + tbEl.offsetHeight + 14, b: blEl.offsetTop - 14 }
+                         : { l: w * 0.6, r: w * 0.97, t: h * 0.18, b: h * 0.7 }; // the robot holds the right half, the type the left
     const panel = $('.panels').getBoundingClientRect();
     const sideR = narrow ? { l: 12, r: w - 12, t: 64, b: h * 0.42 - 10 } : { l: panel.right + 40, r: w - 28, t: 84, b: h - 48 };
     return { heroR, sideR, narrow };
@@ -124,6 +125,10 @@
     else if (sc.hold) wh.setRun(sc.hold.plan, 1);
     else wh.setRun(null, 0);
     wh.follow = sc.shot === 'hero';
+    // the hero is lit at night; the lights come up as the story begins
+    wh.night = 1 - ss(0.55, 1.35, y);
+    document.body.classList.toggle('at-hero', y < 0.9);
+    if (sc.id === 'hero') heroLive(timeline(sc.loop, elapsed()), elapsed());
 
     // panels follow the scroll: in, hold, out
     for (const s of scenes) { const p = panels[s.id]; if (!p) continue;
@@ -134,6 +139,16 @@
     for (const s of scenes) if (panels[s.id]) panels[s.id].classList.toggle('on', s === sc);
     if (sc.id === 'inputs') { const e = elapsed(); $$('#inputsList li').forEach((li, k) => li.classList.toggle('on', e > 250 + k * 550)); }
   }
+  /* hero strip: the prompt types itself, then the model's moves light up as the robot walks them */
+  const heroRun = scenes[0].loop[0], heroText = prompt(heroRun.q, 'rnl').replace(W0, '').split('. ')[0] + '. …';
+  $('.live .moves').innerHTML = heroRun.plan.moves.slice(0, heroRun.plan.steps).map(m => `<span>${m}</span>`).join('');
+  function heroLive(tl, e) {
+    const slot = T_PRE + runDur(heroRun) + T_POST, t = isFinite(e) ? e % slot : slot;
+    const n = Math.round(heroText.length * clamp(t / 900));
+    const el = $('.live .typed'); if (el.textContent.length !== n) el.textContent = heroText.slice(0, n);
+    $$('.live .moves span').forEach((c, j) => c.classList.toggle('done', tl.ru * heroRun.plan.steps > j + 0.5));
+  }
+
   function scRunUI(sc, tl) {
     const { k, ru } = tl, p = panels[sc.id]; p.querySelectorAll('.run').forEach((el, j) => el.classList.toggle('on', j === k));
     const pp = p.querySelector('.pp'), lab = player.paused ? 'Play' : 'Pause';
