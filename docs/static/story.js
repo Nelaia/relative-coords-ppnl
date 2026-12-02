@@ -58,7 +58,7 @@
     p.querySelector('.runs').innerHTML = sc.runs.map((r, i) => {
       const lab = CONDS.find(c => c[0] === r.cond);
       return `<div class="run" data-i="${i}"><p class="io"><b>Input ${lab[1]}</b> <span>${lab[2]}</span></p>
-        <code class="pr">${esc(prompt(r.q, r.cond).replace(W0, ''))}</code>
+        <div class="prbox"><code class="pr">${esc(prompt(r.q, r.cond).replace(W0, ''))}</code></div>
         <p class="io">Qwen2.5-3B, ${r.stage === 'ft' ? 'QLoRA fine-tuned' : 'base, few-shot'} answers:</p>
         <div class="chips">${r.plan.moves.slice(0, Math.max(r.plan.steps + (r.plan.outcome === 'hit' ? 1 : 0), 1)).map(m => `<span>${m}</span>`).join('')}</div>
         <p class="verdict ${r.plan.outcome === 'goal' ? 'ok' : 'bad'}">${r.plan.outcome === 'goal' ? `Reaches the goal in ${r.plan.steps} moves` : `Hits a crate after ${r.plan.steps} move${r.plan.steps === 1 ? '' : 's'}`}</p></div>`;
@@ -73,8 +73,9 @@
 
   function rects() {
     const w = innerWidth, h = innerHeight, narrow = w < 900 || w / h < 0.9;
-    const tb = $('.herotext .titleblock').getBoundingClientRect(), bl = $('.herotext .byline').getBoundingClientRect();
-    const heroR = { l: w * 0.1, r: w * 0.9, t: tb.bottom + 14, b: bl.top - 14 };
+    // layout positions (offsetTop) ignore the scroll-driven slide of the hero text, so the band is right at any scroll position
+    const tbEl = $('.herotext .titleblock'), blEl = $('.herotext .byline');
+    const heroR = { l: w * 0.1, r: w * 0.9, t: tbEl.offsetTop + tbEl.offsetHeight + 14, b: blEl.offsetTop - 14 };
     const panel = $('.panels').getBoundingClientRect();
     const sideR = narrow ? { l: 12, r: w - 12, t: 64, b: h * 0.42 - 10 } : { l: panel.right + 40, r: w - 28, t: 84, b: h - 48 };
     return { heroR, sideR, narrow };
